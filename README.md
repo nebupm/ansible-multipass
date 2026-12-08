@@ -51,7 +51,7 @@ JSON was chosen because it is unambiguous, schema-friendly and easy for both peo
 |---|---|
 | `lab_name` | Names the lab folder and prefixes every VM (`<lab_name>-<name>`), so labs never collide. |
 | `image` | Ubuntu release to launch. |
-| `ssh.public_key_file` / `ssh.private_key_file` | **Required.** The key pair used to log in to every VM from the workstation. The public key is installed for the `ansible` user on each VM; the private key path is written into the generated `ssh_config`. A leading `~` is expanded. |
+| `ssh.public_key_file` / `ssh.private_key_file` | **Required.** The key pair used to log in to every VM from the workstation. The public key is installed for the `ansible` user on each VM; the private key path is written into the generated `<lab_name>_ssh_config`. A leading `~` is expanded. |
 | `host_reserve` | Capacity kept free for the host: CPUs, percent of RAM, and disk. |
 | `timeouts` | Probe and wait limits for slow VMs. |
 | `control`, `nodes[]` | VM specs: `name` (lowercase letters, digits, hyphens, starting with a letter), `cpus` (integer), `memory` and `disk` (for example `512M`, `2G`). Names must be unique. |
@@ -107,36 +107,41 @@ Each lab gets its own folder under `labs/` (ignored by git):
 labs/<lab_name>/
   state.json            # what is deployed (source of truth for reconciliation)
   config.applied.json   # copy of the last config applied
-  inventory.ini         # generated: [control], [managed], [all:vars]
+  inventory.ini         # generated: [controllers], [managed], [all:vars]
   ansible.cfg           # generated: points at inventory.ini and your private key
-  ssh_config            # generated: one Host entry per VM, for login without multipass
+  <lab_name>_ssh_config # generated: one Host entry per VM, for login without multipass
 ```
 
-`inventory.ini` and `ssh_config` are regenerated on every run. The inventory is also pushed to `/home/ansible/ansible-lab/` on the control node. Use the inventory from the workstation with:
+`inventory.ini` and `<lab_name>_ssh_config` are regenerated on every run. The inventory is also pushed to `/home/ansible/ansible-lab/` on the control node. The inventory is self-contained: it carries the private key path and the SSH options (including disabled host-key checking), so it works from any directory. Use it from the workstation with:
 
 ```bash
-ANSIBLE_CONFIG=labs/ansible-lab/ansible.cfg ansible all -m ping
+ansible all -i labs/ansible-lab/inventory.ini -m ping
 ```
 
 ## SSH access without Multipass
 
-`labs/<lab_name>/ssh_config` has one entry per VM, named `<lab_name>-<name>`, with the VM's IP, the `ansible` user, and the private key from the config (`IdentitiesOnly yes`). Host-key checking is disabled so a recreated VM that reuses an IP does not trigger mismatch errors, which is acceptable for throwaway labs only.
+`labs/<lab_name>/<lab_name>_ssh_config` has one entry per VM, named `<lab_name>-<name>`, with the VM's IP, the `ansible` user, and the private key from the config (`IdentitiesOnly yes`). Host-key checking is disabled so a recreated VM that reuses an IP does not trigger mismatch errors, which is acceptable for throwaway labs only.
 
 ```bash
-ssh -F labs/ansible-lab/ssh_config ansible-lab-control
+ssh -F labs/ansible-lab/ansible-lab_ssh_config ansible-lab-control
 ```
 
-The script never touches `~/.ssh`. To use plain `ssh ansible-lab-node1`, add this line at the top of `~/.ssh/config` yourself (or copy the file into `~/.ssh/` and `Include` that copy):
+After every `create`/`update` the script also installs the file into `~/.ssh` for you:
+
+1. Copies it to `~/.ssh/<lab_name>_ssh_config` (mode 600). `~/.ssh` is created with mode 700 if missing.
+2. Makes sure `~/.ssh/ansible_lab_config` contains `Include ~/.ssh/<lab_name>_ssh_config`. The file is created if missing. The line is appended only if absent, and no other line is touched, so re-runs never duplicate it and other labs' lines are kept.
+
+`~/.ssh/config` is never modified. It must start with this line (the script warns if it does not):
 
 ```
-Include /full/path/to/labs/ansible-lab/ssh_config
+Include ~/.ssh/ansible_lab_config
 ```
 
-IPs can change after a VM restart. Run `update`, then refresh your copy if you copied the file instead of using `Include`.
+Then `ssh ansible-lab-node1` works from anywhere. `destroy` removes that lab's copy and its Include line. `--dry-run` and failed validations never write to `~/.ssh`. IPs can change after a VM restart; run `update` to refresh the copy.
 
 ### Changing the key
 
-Change `ssh.public_key_file` (and the private key path) in the config and run `update`. The new key replaces the old one on every VM: each `authorized_keys` is rewritten to hold only the control node's key and the configured key, so the old key stops working. No VM is recreated.
+Change `ssh.public_key_file` (and the private key path) in the config and run `update`. The new key replaces the old one on every VM: each `authorized_keys` is rewritten to hold only the control node's key and the configured key (the control node trusts its own key too, so it can manage itself over SSH), so the old key stops working. No VM is recreated.
 
 ## Report
 
@@ -146,7 +151,7 @@ Every `create`, `update` and node command ends with a report: one row per VM (na
 
 - **IPs can change.** Multipass uses DHCP. Run `update --config F` to refresh the inventory and the control node's `/etc/hosts`.
 - **Ansible version.** `control` installs `ansible` from the Ubuntu repositories, which may be older than the latest ansible-core.
-- **Host keys.** The generated `ansible.cfg` and `ssh_config` files disable host-key checking, which is appropriate for disposable labs only.
+- **Host keys.** The generated `ansible.cfg` and `<lab_name>_ssh_config` files disable host-key checking, which is appropriate for disposable labs only.
 - **Passphrases.** The private key is only referenced, never read by the script. A passphrase-protected key works if it is loaded in `ssh-agent`.
 - **Script guards only.** Running `multipass delete` by hand bypasses every guard here, and the next run reports or heals the drift.
 

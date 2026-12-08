@@ -19,18 +19,18 @@
   "control": {
     "name": "control",
     "cpus": 1,
-    "memory": "2G",
+    "memory": "1G",
     "disk": "5G"
   },
   "nodes": [
     {
-      "name": "node1",
+      "name": "node2",
       "cpus": 1,
       "memory": "1G",
       "disk": "5G"
     },
     {
-      "name": "node2",
+      "name": "node1",
       "cpus": 1,
       "memory": "1G",
       "disk": "5G"
