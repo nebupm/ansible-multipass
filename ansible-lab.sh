@@ -3,13 +3,13 @@
 # ansible-lab.sh - declarative Ansible lab on Multipass (Ubuntu), driven by a JSON config.
 #
 # Usage:
-#   ansible-lab.sh create      --config configs/ansible-lab.json [--dry-run]   build the lab (no-op if already matching)
-#   ansible-lab.sh update      --config configs/ansible-lab.json [-y] [--dry-run]   reconcile lab with the config
-#   ansible-lab.sh add-node    --config configs/ansible-lab.json NAME [--cpus N] [--memory 2G] [--disk 10G] [-y]
-#   ansible-lab.sh modify-node --config configs/ansible-lab.json NAME [--cpus N] [--memory 2G] [--disk 10G] [-y]
-#   ansible-lab.sh remove-node --config configs/ansible-lab.json NAME [-y]
-#   ansible-lab.sh destroy     (--config configs/ansible-lab.json | --lab NAME) [-y]
-#   ansible-lab.sh status      (--config configs/ansible-lab.json | --lab NAME)
+#   ansible-lab.sh create      --config configs/lab1.json [--dry-run]   build the lab (no-op if already matching)
+#   ansible-lab.sh update      --config configs/lab1.json [-y] [--dry-run]   reconcile lab with the config
+#   ansible-lab.sh add-node    --config configs/lab1.json NAME [--cpus N] [--memory 2G] [--disk 10G] [-y]
+#   ansible-lab.sh modify-node --config configs/lab1.json NAME [--cpus N] [--memory 2G] [--disk 10G] [-y]
+#   ansible-lab.sh remove-node --config configs/lab1.json NAME [-y]
+#   ansible-lab.sh destroy     (--config configs/lab1.json | --lab NAME) [-y]
+#   ansible-lab.sh status      (--config configs/lab1.json | --lab NAME)
 #
 # Rules:
 #   * --config is mandatory for anything that builds or changes a lab.
@@ -133,7 +133,7 @@ validate_config() {
       (if ((.control|type)=="object") and ((.nodes|type)=="array") then
          ([.control.name]+[.nodes[].name]|group_by(.)|map(select(length>1)|.[0])[]|"duplicate VM name: \(.)")
        else empty end)
-    ][]) catch "config does not match the expected schema (see configs/ansible-lab.json)"
+    ][]) catch "config does not match the expected schema (see configs/lab1.json)"
   ' "$CONFIG")"
   if [[ -n "$errs" ]]; then
     printf 'ERROR: invalid config %s:\n' "$CONFIG" >&2

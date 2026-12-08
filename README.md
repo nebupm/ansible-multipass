@@ -23,10 +23,10 @@ The script runs on the bash 3.2 that ships with macOS.
 ## Quick start
 
 ```bash
-./ansible-lab.sh create --config configs/ansible-lab.json
+./ansible-lab.sh create --config configs/lab1.json
 ```
 
-`--config` is mandatory. Without it, creation fails immediately. The repository's `configs/ansible-lab.json` describes the default lab (1 control, 2 workers).
+`--config` is mandatory. Without it, creation fails immediately. The repository's `configs/lab1.json` describes the default lab (1 control, 2 workers).
 
 ## Config file
 
@@ -73,12 +73,12 @@ The config is validated before anything runs, and all problems are reported toge
 `create` and `update` accept `--dry-run`, which prints the plan and the capacity check and changes nothing. The node commands (`add-node`, `modify-node`, `remove-node`) edit the `--config` file in place and then apply it, so the file always matches the lab. If the apply is rejected or aborted before any change (invalid config, capacity check failure, declined confirmation, `--dry-run`), the file is restored.
 
 ```bash
-./ansible-lab.sh create      --config configs/ansible-lab.json
-./ansible-lab.sh add-node    --config configs/ansible-lab.json node3 --memory 2G
-./ansible-lab.sh modify-node --config configs/ansible-lab.json node3 --cpus 2     # prompts: node3 is recreated
-./ansible-lab.sh remove-node --config configs/ansible-lab.json node3
-./ansible-lab.sh update      --config configs/ansible-lab.json --dry-run
-./ansible-lab.sh destroy     --config configs/ansible-lab.json
+./ansible-lab.sh create      --config configs/lab1.json
+./ansible-lab.sh add-node    --config configs/lab1.json node3 --memory 2G
+./ansible-lab.sh modify-node --config configs/lab1.json node3 --cpus 2     # prompts: node3 is recreated
+./ansible-lab.sh remove-node --config configs/lab1.json node3
+./ansible-lab.sh update      --config configs/lab1.json --dry-run
+./ansible-lab.sh destroy     --config configs/lab1.json
 ```
 
 ## Idempotence and immutability
