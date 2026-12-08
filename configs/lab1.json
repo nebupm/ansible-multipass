@@ -1,0 +1,39 @@
+{
+  "lab_name": "lab1",
+  "image": "24.04",
+  "ssh": {
+    "public_key_file": "~/.ssh/mac_multipass_vms_id_ed25519.pub",
+    "private_key_file": "~/.ssh/mac_multipass_vms_id_ed25519"
+  },
+  "host_reserve": {
+    "cpus": 2,
+    "memory_percent": 25,
+    "disk": "10G"
+  },
+  "timeouts": {
+    "exec_seconds": 20,
+    "wait_attempts": 12,
+    "cloud_init_seconds": 900,
+    "launch_seconds": 900
+  },
+  "control": {
+    "name": "control",
+    "cpus": 1,
+    "memory": "2G",
+    "disk": "5G"
+  },
+  "nodes": [
+    {
+      "name": "node1",
+      "cpus": 1,
+      "memory": "1G",
+      "disk": "5G"
+    },
+    {
+      "name": "node2",
+      "cpus": 1,
+      "memory": "1G",
+      "disk": "5G"
+    }
+  ]
+}
